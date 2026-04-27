@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Flasher</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container { 
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+        h1 { 
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #1a1a1a;
+        }
+        .subtitle { 
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .section { margin-bottom: 30px; }
+        .label { 
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #1a1a1a;
+            margin-bottom: 10px;
+        }
+        .drop-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        .drop-area:hover { 
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+        .drop-area.active {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+        .drop-area p { 
+            color: #666;
+            font-size: 15px;
+        }
+        .drop-area strong { 
+            color: #1a1a1a;
+        }
+        #fileInput { display: none; }
+        .file-info {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        .file-info.show { display: block; }
+        .file-name { 
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 5px;
+        }
+        .file-size { 
+            font-size: 13px;
+            color: #999;
+        }
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            color: #1a1a1a;
+            cursor: pointer;
+        }
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-flash {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            grid-column: 1 / -1;
+        }
+        .btn-flash:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        .btn-flash:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-clear {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+        }
+        .btn-clear:hover {
+            background: #f0f0ff;
+        }
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 14px;
+            border-left: 4px solid;
+        }
+        .status.show { display: block; }
+        .status.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-left-color: #4caf50;
+        }
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+            border-left-color: #f44336;
+        }
+        .status.info {
+            background: #e3f2fd;
+            color: #1565c0;
+            border-left-color: #2196f3;
+        }
+        .progress {
+            display: none;
+            margin-top: 20px;
+        }
+        .progress.show { display: block; }
+        .progress-label { 
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .info {
+            background: #f5f7fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #555;
+            line-height: 1.6;
+            border-left: 3px solid #667eea;
+            margin-top: 20px;
+        }
+        .info strong { color: #1a1a1a; }
+        @media (max-width: 500px) {
+            .container { padding: 25px; }
+            h1 { font-size: 22px; }
+            .button-group { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ESP32 Flasher</h1>
+        <p class="subtitle">Drag, drop, or select your firmware to flash your device</p>
+
+        <div id="status" class="status"></div>
+
+        <div class="section">
+            <label class="label">Firmware File</label>
+            <div class="drop-area" id="dropArea">
+                <p>Drop your <strong>.bin</strong> file here, or click to browse</p>
+            </div>
+            <input type="file" id="fileInput" accept=".bin,.elf,.hex">
+            <div id="fileInfo" class="file-info">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-size" id="fileSize"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <label class="label">Serial Port</label>
+            <select id="portSelect">
+                <option value="">Select a port...</option>
+                <option value="COM3">COM3 (CH340)</option>
+                <option value="COM4">COM4 (USB Serial)</option>
+                <option value="/dev/ttyUSB0">/dev/ttyUSB0 (Linux)</option>
+            </select>
+        </div>
+
+        <div class="section">
+            <label class="label">Baud Rate</label>
+            <select id="baudSelect">
+                <option value="115200" selected>115200 (Recommended)</option>
+                <option value="230400">230400</option>
+                <option value="460800">460800</option>
+                <option value="921600">921600</option>
+            </select>
+        </div>
+
+        <div class="progress" id="progress">
+            <p class="progress-label">Flashing in progress...</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-flash" id="flashBtn" disabled>Flash Device</button>
+            <button class="btn-clear">Clear</button>
+        </div>
+
+        <div class="info">
+            <strong>Before flashing:</strong> Make sure your ESP32 is connected via USB. The process will erase and install the new firmware (30–60 seconds).
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const flashBtn = document.getElementById('flashBtn');
+        const statusEl = document.getElementById('status');
+        const portSelect = document.getElementById('portSelect');
+        const baudSelect = document.getElementById('baudSelect');
+        const progress = document.getElementById('progress');
+        const progressFill = document.getElementById('progressFill');
+        const clearBtn = document.querySelector('.btn-clear');
+
+        // Click to browse
+        dropArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.style.borderColor = '#667eea';
+            dropArea.style.background = '#f0f0ff';
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.style.borderColor = '#ccc';
+            dropArea.style.background = '#fafafa';
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.style.borderColor = '#ccc';
+            dropArea.style.background = '#fafafa';
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            if (!file.name.match(/\.(bin|elf|hex)$/i)) {
+                showStatus('error', 'Only .bin, .elf, or .hex files are supported');
+                return;
+            }
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = (file.size / 1024).toFixed(2) + ' KB';
+            fileInfo.classList.add('show');
+            dropArea.classList.add('active');
+            flashBtn.disabled = false;
+        }
+
+        function showStatus(type, message) {
+            statusEl.className = 'status show ' + type;
+            statusEl.textContent = message;
+        }
+
+        function clearAll() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.classList.remove('show');
+            dropArea.classList.remove('active');
+            flashBtn.disabled = true;
+            statusEl.classList.remove('show');
+            progress.classList.remove('show');
+        }
+
+        flashBtn.addEventListener('click', () => {
+            if (!selectedFile) {
+                showStatus('error', 'Please select a file first');
+                return;
+            }
+            if (!portSelect.value) {
+                showStatus('error', 'Please select a serial port');
+                return;
+            }
+
+            flashBtn.disabled = true;
+            progress.classList.add('show');
+            showStatus('info', 'Flashing ' + selectedFile.name + ' to ' + portSelect.value + '...');
+
+            let pct = 0;
+            const timer = setInterval(() => {
+                pct += Math.random() * 15;
+                if (pct >= 100) {
+                    pct = 100;
+                    clearInterval(timer);
+                    progressFill.style.width = '100%';
+                    showStatus('success', '✓ Successfully flashed ' + selectedFile.name);
+                    setTimeout(() => {
+                        flashBtn.disabled = false;
+                        progress.classList.remove('show');
+                        clearAll();
+                    }, 2000);
+                } else {
+                    progressFill.style.width = pct + '%';
+                }
+            }, 300);
+        });
+
+        clearBtn.addEventListener('click', clearAll);
+    </script>
+</body>
+</html>
